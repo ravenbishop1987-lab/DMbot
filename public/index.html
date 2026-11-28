@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Comment-to-DM Bot (Instagram + Facebook)</title>
+<style>
+:root{--bg:#f5f6fb;--sf:#fff;--tx:#1c2033;--mu:#6b7390;--bd:#e0e4f0;--ac:#4f46e5;--ok:#16a34a;--bad:#dc2626;--wn:#d97706}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1220;--sf:#181c30;--tx:#e8ebf7;--mu:#9199b8;--bd:#2a3050}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+header{background:var(--sf);border-bottom:1px solid var(--bd);padding:12px 20px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.logo{font-weight:800;font-size:18px;color:var(--ac)}
+nav{display:flex;gap:4px;flex:1;flex-wrap:wrap}nav button{border:0;background:none;color:var(--mu);font:inherit;font-weight:600;padding:8px 14px;border-radius:8px;cursor:pointer}
+nav button.on{background:var(--ac);color:#fff}
+main{max-width:860px;margin:0 auto;padding:20px}
+.card{background:var(--sf);border:1px solid var(--bd);border-radius:14px;padding:18px;margin-bottom:14px}
+h2{margin:0 0 4px;font-size:20px}h3{margin:0 0 6px;font-size:16px}.mu{color:var(--mu);font-size:13px}
+label{display:block;font-size:12px;font-weight:600;color:var(--mu);margin:10px 0 3px}
+input,textarea,select{width:100%;font:inherit;color:var(--tx);background:var(--bg);border:1px solid var(--bd);border-radius:8px;padding:8px 10px}
+textarea{resize:vertical}
+button.b{font:inherit;font-weight:600;border:1px solid var(--bd);background:var(--sf);color:var(--tx);padding:8px 14px;border-radius:8px;cursor:pointer}
+button.p{background:var(--ac);border-color:var(--ac);color:#fff}button.d{color:var(--bad)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row>*{flex:1}.row>button{flex:none}
+.step{display:flex;gap:14px}.num{flex:none;width:32px;height:32px;border-radius:50%;background:var(--bd);display:grid;place-items:center;font-weight:700}
+.num.done{background:var(--ok);color:#fff}.step .in{flex:1;min-width:0}
+ol,ul{padding-left:20px;margin:6px 0}li{margin:3px 0}
+code,.copy{background:var(--bg);border:1px solid var(--bd);border-radius:6px;padding:2px 6px;font:13px ui-monospace,monospace;word-break:break-all}
+.msg{padding:8px 12px;border-radius:8px;margin-top:10px;font-size:14px}.msg.ok{background:#16a34a22;color:var(--ok)}.msg.bad{background:#dc262622;color:var(--bad)}
+.stats{display:flex;gap:10px;margin-bottom:14px}.stats .card{flex:1;margin:0;text-align:center}.stats b{font-size:26px;display:block}
+.bubble{background:var(--bg);border:1px solid var(--bd);border-radius:14px;padding:10px 12px;margin-top:6px;white-space:pre-wrap}
+.pill{display:inline-block;border-radius:10px;padding:1px 8px;font-size:12px;font-weight:600}
+.pill.dm_sent{background:#16a34a22;color:var(--ok)}.pill.dm_failed,.pill.reply_failed{background:#dc262622;color:var(--bad)}.pill.skipped{background:var(--bd);color:var(--mu)}
+.log{padding:10px 0;border-bottom:1px solid var(--bd)}.hide{display:none}
+#login{max-width:360px;margin:12vh auto}
+a{color:var(--ac)}
+</style></head><body>
+<div id="login" class="hide card"><h2>💬 Comment-to-DM Bot</h2><p class="mu" id="lmsg"></p>
+<label>Password</label><input type="password" id="pw"><div class="msg bad hide" id="lerr"></div><br><button class="b p" id="lbtn" style="width:100%">Continue</button></div>
+
+<div id="app" class="hide">
+<header><span class="logo">💬 Comment-to-DM Bot</span>
+<nav><button data-t="setup" class="on">1 · Setup</button><button data-t="rules">2 · Rules</button><button data-t="test">3 · Test</button><button data-t="log">4 · Activity</button></nav>
+<button class="b" id="logout">Log out</button></header>
+<main>
+<section id="t-setup">
+<div id="stor" class="msg hide"></div>
+<div class="card"><h2>Get connected</h2><p class="mu" id="prog">Work through the steps in order. Each turns green when it’s done.</p></div>
+
+<div class="card step"><div class="num" id="n1">1</div><div class="in"><h3>Use a professional Instagram account</h3>
+<p class="mu">Only Business or Creator accounts can use automation.</p>
+<ol><li>In Instagram go to <b>Settings → Account type and tools</b>.</li><li>Tap <b>Switch to professional account</b> (Creator or Business).</li></ol>
+<label><input type="checkbox" id="c1" style="width:auto"> My account is professional</label></div></div>
+
+<div class="card step"><div class="num" id="n2">2</div><div class="in"><h3>Create a Meta app</h3>
+<ol><li>Open <a href="https://developers.facebook.com/apps" target="_blank" rel="noopener">developers.facebook.com/apps</a> and click <b>Create App</b> (type: Business).</li>
+<li>Add the <b>Instagram</b> product and pick <b>API setup with Instagram login</b>.</li>
+<li>Go to <b>App settings → Basic</b> and copy the <b>App Secret</b> here.</li></ol>
+<label>App Secret <span id="s2"></span></label><input type="password" id="appSecret" placeholder="Paste your App Secret" autocomplete="off">
+<br><button class="b p" data-save="2">Save</button></div></div>
+
+<div class="card step"><div class="num" id="n3">3</div><div class="in"><h3>Connect your Instagram account <span class="mu">(skip if you only want Facebook)</span></h3>
+<ol><li>In the Meta app’s Instagram setup, add your Instagram account and <b>generate an access token</b>.</li>
+<li>Paste the token and your Instagram account ID below, then click <b>Test connection</b>.</li></ol>
+<label>Access token <span id="s3"></span></label><input type="password" id="accessToken" placeholder="Paste your access token" autocomplete="off">
+<label>Instagram account ID</label><input id="igUserId" placeholder="e.g. 17841400000000000">
+<div class="row" style="margin-top:12px"><button class="b p" data-save="3">Save</button><button class="b" id="chk">Test connection</button></div>
+<div class="msg hide" id="chkmsg"></div></div></div>
+
+<div class="card step"><div class="num" id="nfb">FB</div><div class="in"><h3>Connect your Facebook Page <span class="mu">(optional)</span></h3>
+<ol><li>In the same Meta app, add the <b>Messenger</b> product and open <b>Messenger → API setup</b>.</li>
+<li>Click <b>Add or remove Pages</b>, choose your Page, then <b>Generate token</b> to get a Page access token.</li>
+<li>Your Page ID is in the Page’s <b>About → Page transparency</b> (or in that same screen). Paste both below.</li>
+<li>Permissions used: <code>pages_messaging</code>, <code>pages_read_engagement</code>, <code>pages_manage_metadata</code>, <code>pages_manage_engagement</code>.</li></ol>
+<label>Facebook Page ID</label><input id="fbPageId" placeholder="e.g. 105000000000000">
+<label>Page access token <span id="sfb"></span></label><input type="password" id="fbPageToken" placeholder="Paste your Page access token" autocomplete="off">
+<div class="row" style="margin-top:12px"><button class="b p" data-save="fb">Save</button><button class="b" id="chkfb">Test connection</button></div>
+<div class="msg hide" id="chkfbmsg"></div></div></div>
+
+<div class="card step"><div class="num" id="n4">4</div><div class="in"><h3>Tell Meta where to send comments (webhook)</h3>
+<ol><li>In your Meta app go to <b>Instagram → Webhooks</b> (or “Configure webhooks”).</li>
+<li>Paste these two values:</li></ol>
+<label>Callback URL <span class="mu">(your server must be reachable on the internet over HTTPS)</span></label><div class="row"><input id="wurl" readonly><button class="b" data-copy="wurl">Copy</button></div>
+<label>Verify token</label><div class="row"><input id="verifyToken"><button class="b" data-copy="verifyToken">Copy</button></div>
+<ol start="3"><li>Click <b>Verify and save</b>, then subscribe to the <b>comments</b> field.</li>
+<li><b>Facebook:</b> in <b>Webhooks</b> choose the <b>Page</b> object, use the same callback URL and verify token, and subscribe to the <b>feed</b> field. Also make sure your Page is subscribed to your app (Messenger → API setup → <b>Add subscriptions</b> → tick <b>feed</b>).</li></ol>
+<div class="msg hide" id="wmsg"></div><div class="row" style="margin-top:10px"><button class="b" id="refresh">Refresh status</button></div></div></div>
+
+<div class="card step"><div class="num" id="n5">5</div><div class="in"><h3>Go live</h3>
+<p class="mu">While your Meta app is in <b>Development mode</b> it only works for accounts added to the app as testers (enough to try it on yourself). To DM the general public, submit your app for <b>App Review</b> for the messaging and comments permissions, then switch the app to <b>Live</b>.</p>
+<div class="msg hide" id="lastmsg"></div></div></div>
+</section>
+
+<section id="t-rules" class="hide"><div class="card"><h2>Rules</h2><p class="mu">Each rule says: <i>if a comment contains these words, send this DM</i>. The first matching rule wins. Use <code>{{username}}</code> in your message to insert the person’s name.</p>
+<div class="row" style="margin-top:10px"><button class="b" id="addrule">+ Add rule</button><button class="b p" id="saverules">Save rules</button></div><div class="msg hide" id="rmsg"></div></div>
+<div id="rulelist"></div></section>
+
+<section id="t-test" class="hide"><div class="card"><h2>Test your rules</h2><p class="mu">Pretend someone commented. Nothing is sent, this just shows what would happen. (Save your rules first.)</p>
+<label>Comment text</label><input id="ttext" placeholder="e.g. send me the guide please">
+<label>Platform</label><select id="tplat"><option value="instagram">Instagram</option><option value="facebook">Facebook</option></select>
+<label>Username</label><input id="tuser" value="sam_the_fan"><br><button class="b p" id="tgo">Run test</button>
+<div id="tres"></div></div></section>
+
+<section id="t-log" class="hide"><div class="stats"><div class="card"><b id="st1">0</b><span class="mu">DMs sent (24h)</span></div><div class="card"><b id="st2">0</b><span class="mu">Failed (24h)</span></div><div class="card"><b id="st3">0</b><span class="mu">Ignored (24h)</span></div></div>
+<div class="card"><div class="row"><h2 style="flex:1">Recent activity</h2><button class="b" id="rlog">Refresh</button></div><div id="loglist"></div></div></section>
+</main></div>
+
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let C=null,rules=[];
+async function api(p,b){const r=await fetch('/api/'+p,{method:b?'POST':'GET',headers:{'Content-Type':'application/json'},body:b?JSON.stringify(b):undefined});
+ const j=await r.json().catch(()=>({}));if(r.status===401&&p!=='login'){boot();throw new Error('Please log in')}if(!r.ok)throw new Error(j.error||'Error '+r.status);return j}
+function note(el,t,ok){el.textContent=t;el.className='msg '+(ok?'ok':'bad');}
+async function boot(){const s=await fetch('/api/session').then(r=>r.json());
+ $('#app').classList.toggle('hide',!s.loggedIn);$('#login').classList.toggle('hide',s.loggedIn);
+ if(!s.loggedIn){$('#lmsg').textContent=s.hasPassword?'Enter your password to open the dashboard.':'First time here! Choose a password to protect this dashboard (at least 6 characters).';$('#lbtn').textContent=s.hasPassword?'Log in':'Create password';return}
+ await load()}
+$('#lbtn').onclick=async()=>{try{await api('login',{password:$('#pw').value});$('#pw').value='';$('#lerr').classList.add('hide');boot()}catch(e){$('#lerr').textContent=e.message;$('#lerr').classList.remove('hide')}};
+$('#pw').onkeydown=e=>{if(e.key==='Enter')$('#lbtn').click()};
+$('#logout').onclick=async()=>{await api('logout',{});boot()};
+async function load(){C=await api('config');rules=C.rules;paint();drawRules();loadLog()}
+function paint(){const s=C.settings;const st=C.storage,sm=$('#stor');
+ if(st){if(st.mode==='supabase')note(sm,st.lastError?'⚠ Supabase save problem: '+st.lastError:'✓ Saving to Supabase bucket “'+st.bucket+'”'+(st.lastSavedAt?' (last saved '+new Date(st.lastSavedAt).toLocaleTimeString()+')':''),!st.lastError);
+ else{note(sm,'⚠ Saving to local files only. On most hosts these are erased when the app restarts. Add SUPABASE_URL and SUPABASE_SERVICE_KEY to keep your data.',false);sm.style.background='#d9770622';sm.style.color='var(--wn)'}}
+ $('#igUserId').value=s.igUserId;$('#fbPageId').value=s.fbPageId||'';$('#sfb').textContent=s.fbPageTokenSet?'✓ saved (leave blank to keep)':'';$('#nfb').className='num'+(s.fbPageTokenSet&&s.fbPageId?' done':'');$('#verifyToken').value=s.verifyToken;$('#wurl').value=C.webhookUrl;
+ $('#s2').textContent=s.appSecretSet?'✓ saved (leave blank to keep)':'';$('#s3').textContent=s.accessTokenSet?'✓ saved (leave blank to keep)':'';
+ const d={1:$('#c1').checked||localStorage.c1==='1',2:s.appSecretSet,3:s.accessTokenSet&&!!s.igUserId,4:!!C.webhookVerifiedAt,5:!!C.lastWebhookAt};
+ for(const k in d)$('#n'+k).className='num'+(d[k]?' done':'');
+ $('#c1').checked=d[1];
+ $('#prog').textContent=`${Object.values(d).filter(Boolean).length} of 5 steps done. Work through them in order.`;
+ const w=$('#wmsg');C.webhookVerifiedAt?note(w,'✓ Meta has verified your webhook ('+new Date(C.webhookVerifiedAt).toLocaleString()+')',true):(w.className='msg hide');
+ const l=$('#lastmsg');C.lastWebhookAt?note(l,'✓ Last event received from Instagram: '+new Date(C.lastWebhookAt).toLocaleString(),true):(l.className='msg hide')}
+$('#c1').onchange=()=>{localStorage.c1=$('#c1').checked?'1':'0';paint()};
+$$('[data-save]').forEach(b=>b.onclick=async()=>{try{await api('settings',{appSecret:$('#appSecret').value,accessToken:$('#accessToken').value,igUserId:$('#igUserId').value,fbPageId:$('#fbPageId').value,fbPageToken:$('#fbPageToken').value,verifyToken:$('#verifyToken').value});
+ $('#appSecret').value='';$('#accessToken').value='';$('#fbPageToken').value='';await load();b.textContent='Saved ✓';setTimeout(()=>b.textContent='Save',1500)}catch(e){alert(e.message)}});
+$$('[data-copy]').forEach(b=>b.onclick=()=>{const i=$('#'+b.dataset.copy);i.select();navigator.clipboard&&navigator.clipboard.writeText(i.value);b.textContent='Copied';setTimeout(()=>b.textContent='Copy',1200)});
+$('#chk').onclick=async()=>{const m=$('#chkmsg');try{const r=await api('check',{});r.ok?note(m,'✓ Connected as @'+r.username,true):note(m,'Could not connect: '+r.error,false)}catch(e){note(m,e.message,false)}};
+$('#chkfb').onclick=async()=>{const m=$('#chkfbmsg');try{const r=await api('check',{platform:'facebook'});r.ok?note(m,'✓ Connected to Page “'+r.username+'”',true):note(m,'Could not connect: '+r.error,false)}catch(e){note(m,e.message,false)}};
+$('#refresh').onclick=load;
+$$('nav button').forEach(b=>b.onclick=()=>{$$('nav button').forEach(x=>x.classList.remove('on'));b.classList.add('on');$$('main>section').forEach(s=>s.classList.add('hide'));$('#t-'+b.dataset.t).classList.remove('hide');if(b.dataset.t==='log')loadLog()});
+/* rules */
+function drawRules(){rules.forEach(r=>{if(!r.platforms)r.platforms=['instagram','facebook']});$('#rulelist').innerHTML=rules.map((r,i)=>`<div class="card" data-i="${i}">
+ <div class="row"><input data-f="name" value="${esc(r.name)}" style="font-weight:700"><label style="margin:0;flex:none"><input type="checkbox" data-f="enabled" style="width:auto" ${r.enabled?'checked':''}> On</label><button class="b d" data-del="${i}">Delete</button></div>
+ <label>Works on</label><div class="row"><label style="margin:0;flex:none"><input type="checkbox" data-f="ig" style="width:auto" ${r.platforms.includes('instagram')?'checked':''}> Instagram</label><label style="margin:0;flex:none"><input type="checkbox" data-f="fb" style="width:auto" ${r.platforms.includes('facebook')?'checked':''}> Facebook</label></div>
+ <label>When a comment contains (separate words with commas)</label><input data-f="keywords" value="${esc(r.keywords.join(', '))}" placeholder="guide, send, link">
+ <label>How to match</label><select data-f="match"><option value="word" ${r.match==='word'?'selected':''}>Whole word (recommended)</option><option value="contains" ${r.match==='contains'?'selected':''}>Anywhere in the comment</option><option value="exact" ${r.match==='exact'?'selected':''}>Comment is only that word</option></select>
+ <label>Send this DM</label><textarea rows="3" data-f="dm">${esc(r.dm)}</textarea>
+ <label>Also reply publicly under the comment (optional, one per line, one is picked at random)</label><textarea rows="2" data-f="publicReply">${esc(r.publicReply.join('\n'))}</textarea>
+ <label>Only for specific posts (optional, post/media IDs separated by commas, blank = all posts)</label><input data-f="mediaIds" value="${esc(r.mediaIds.join(', '))}"></div>`).join('')||'<div class="card mu">No rules yet. Click “Add rule”.</div>';
+ $$('[data-del]').forEach(b=>b.onclick=()=>{collect();rules.splice(+b.dataset.del,1);drawRules()})}
+function collect(){$$('#rulelist .card[data-i]').forEach(c=>{const r=rules[+c.dataset.i],g=f=>c.querySelector(`[data-f=${f}]`);
+ r.platforms=[g('ig').checked?'instagram':'',g('fb').checked?'facebook':''].filter(Boolean);r.name=g('name').value;r.enabled=g('enabled').checked;r.keywords=g('keywords').value.split(',').map(x=>x.trim()).filter(Boolean);r.match=g('match').value;
+ r.dm=g('dm').value;r.publicReply=g('publicReply').value.split('\n').map(x=>x.trim()).filter(Boolean);r.mediaIds=g('mediaIds').value.split(',').map(x=>x.trim()).filter(Boolean)})}
+$('#addrule').onclick=()=>{collect();rules.push({name:'New rule',enabled:true,platforms:['instagram','facebook'],keywords:[],match:'word',mediaIds:[],dm:'Hey {{username}}! ',publicReply:[]});drawRules()};
+$('#saverules').onclick=async()=>{collect();try{await api('rules',{rules});await load();note($('#rmsg'),'✓ Rules saved',true)}catch(e){note($('#rmsg'),e.message,false)}};
+/* test */
+$('#tgo').onclick=async()=>{const r=await api('test',{text:$('#ttext').value,username:$('#tuser').value,platform:$('#tplat').value});
+ $('#tres').innerHTML=r.matched?`<p><b>✓ Matched rule “${esc(r.rule)}”</b></p><div class="mu">DM that would be sent:</div><div class="bubble">${esc(r.dm)}</div>${r.reply?`<div class="mu" style="margin-top:10px">Public reply:</div><div class="bubble">${esc(r.reply)}</div>`:''}`:`<p class="mu">No DM would be sent. ${esc(r.note)}.</p>`};
+/* log */
+async function loadLog(){const r=await api('log');$('#st1').textContent=r.stats.sent;$('#st2').textContent=r.stats.failed;$('#st3').textContent=r.stats.skipped;
+ $('#loglist').innerHTML=r.items.length?r.items.map(i=>`<div class="log"><span class="pill ${i.type}">${i.type.replace('_',' ')}</span> <span class="mu">${i.platform==='facebook'?'Facebook':'Instagram'}</span> <b>${i.platform==='facebook'?'':'@'}${esc(i.user||'')}</b> <span class="mu">${new Date(i.t).toLocaleString()}</span><div>“${esc(i.comment||'')}”</div>${i.rule?`<div class="mu">Rule: ${esc(i.rule)}</div>`:''}${i.note?`<div class="mu">${esc(i.note)}</div>`:''}</div>`).join(''):'<p class="mu">Nothing yet. When someone comments a keyword, it shows up here.</p>'}
+$('#rlog').onclick=loadLog;
+boot();
+</script></body></html>
